@@ -54,6 +54,7 @@ def _patch(monkeypatch):
     monkeypatch.setattr(server.httpx, "Client", _FakeClient)
     monkeypatch.setenv("AML_API_BASE_URL", "http://test.local/api")
     monkeypatch.delenv("AML_API_TOKEN", raising=False)
+    monkeypatch.delenv("CDSW_APIV2_KEY", raising=False)
 
 
 def test_suspicious_hits_right_path():
@@ -101,6 +102,17 @@ def test_token_becomes_bearer_header(monkeypatch):
     monkeypatch.setenv("AML_API_TOKEN", "secret")
     server.is_customer_suspicious("CUST-1")
     assert _FakeClient.last["headers"]["Authorization"] == "Bearer secret"
+
+
+def test_workbench_key_is_fallback_and_explicit_token_wins(monkeypatch):
+    server.is_customer_suspicious("CUST-1")
+    assert "Authorization" not in (_FakeClient.last["headers"] or {})
+    monkeypatch.setenv("CDSW_APIV2_KEY", "Bearer wb-key")
+    server.is_customer_suspicious("CUST-1")
+    assert _FakeClient.last["headers"]["Authorization"] == "Bearer wb-key"
+    monkeypatch.setenv("AML_API_TOKEN", "explicit")
+    server.is_customer_suspicious("CUST-1")
+    assert _FakeClient.last["headers"]["Authorization"] == "Bearer explicit"
 
 
 def test_kyc_search_pins_release_and_preserves_bilingual_query():
@@ -249,7 +261,7 @@ def test_contract_check_detects_missing_routes_and_new_required_fields():
 
 def test_sdk_preserves_actionable_authentication_error(monkeypatch):
     monkeypatch.setattr(_FakeClient, 'get', lambda *a, **kw: httpx.Response(302))
-    with pytest.raises(server.ToolError, match='AML_API_TOKEN'):
+    with pytest.raises(server.ToolError, match='CDSW_APIV2_KEY'):
         asyncio.run(server.mcp.call_tool('list_alerts', {}))
 
 

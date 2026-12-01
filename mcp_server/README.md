@@ -78,19 +78,19 @@ containing these tools; a moving branch may require refreshing the client's uvx 
                "aml-mcp"],
       "env": {
         "AML_API_BASE_URL": "https://aml-platform-vfcxn0.ml-16e5d8cb-7c9.qzhong-a.a465-9q4k.cloudera.site/api",
-        "AML_API_TOKEN": "<credential accepted by this deployment, if required>"
+        "CDSW_APIV2_KEY": "<your Workbench API key>"
       }
     }
   }
 }
 ```
 
-`AML_API_TOKEN` is sent only as a bearer header. Browser SSO is not inherited by
+`CDSW_APIV2_KEY` is the credential: each user's own Workbench API key with Application and API audiences and access to the AML project. It is the same setting `npi-mcp` uses. `AML_API_TOKEN`, if set, takes precedence for deployments with a separate bearer token. Either value is sent only as a bearer header; a `Bearer ` prefix is accepted. Browser SSO is not inherited by
 an Agent Studio MCP process. The deployment must accept the configured credential
 on API requests. Login redirects, 401/403 and HTML responses produce actionable
 MCP errors; the client does not follow redirects with its credential. Other API
 errors (including integrity conflicts) are not converted into empty evidence.
-Omit the token variable for an API that permits unauthenticated access.
+Omit both variables for an API that permits unauthenticated access.
 
 ## Contract check and tests
 

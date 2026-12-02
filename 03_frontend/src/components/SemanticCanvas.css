@@ -1,0 +1,26 @@
+/* Semantic canvas styling (Helios / Semantic Hub style). App-agnostic: --sc-accent can be overridden. */
+.sc-root { --sc-accent: var(--color-accent, #6750e8); display: grid; gap: 10px; }
+.sc-stage { width: 100%; border: 1px solid #e7e6ec; border-radius: 10px; background: #faf9fc; overflow: hidden; }
+.sc-card { display: flex; align-items: center; gap: 10px; width: 200px; height: 68px; padding: 10px 12px;
+  border: 1px solid #dedbe5; border-left: 4px solid var(--sc-kind); border-radius: 9px; background: #fff;
+  box-shadow: 0 1px 2px rgb(16 0 69 / 0.06); cursor: pointer; transition: opacity .15s, box-shadow .15s; }
+.sc-card:hover { box-shadow: 0 2px 8px rgb(16 0 69 / 0.12); }
+.sc-card.is-selected { border-color: var(--sc-accent); border-left-color: var(--sc-kind); box-shadow: 0 0 0 3px rgb(103 80 232 / 0.18); }
+.sc-card.on-path { box-shadow: 0 0 0 3px rgb(234 88 12 / 0.22); }
+.sc-card.is-dimmed { opacity: 0.38; }
+.sc-glyph { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
+  background: var(--sc-kind); color: #fff; font-weight: 700; font-size: 13px; }
+.sc-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.sc-text strong { font-size: 13px; color: #1d1830; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sc-kind { font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--sc-kind); }
+.sc-sub { font-size: 11px; color: #6b6584; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--font-mono, monospace); }
+.sc-handle { opacity: 0; pointer-events: none; }
+.sc-edge.is-dimmed { opacity: 0.3; }
+.sc-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: #4a4560; }
+.sc-legend-item { display: inline-flex; align-items: center; gap: 6px; }
+.sc-legend-glyph { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; color: #fff; font-size: 10px; font-weight: 700; flex: none; }
+.sc-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.sc-list button { display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border: 1px solid #e7e6ec; border-radius: 999px; background: #fff; font-size: 12px; color: #2a2440; }
+.sc-list button.is-selected { border-color: var(--sc-accent); background: #f1edfe; font-weight: 600; }
+.sc-list button:focus-visible, .sc-card:focus-visible { outline: 2px solid var(--sc-accent); outline-offset: 2px; }
+@media (max-width: 720px) { .sc-stage { height: 380px !important; } }

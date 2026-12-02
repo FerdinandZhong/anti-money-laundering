@@ -86,17 +86,24 @@ export const searchKnowledge = (alertId: string, release: string, query: string)
 export const knowledgeAssetUrl = (alertId: string, release: string, version: string, page = 1) =>
   `/api/alerts/${encodeURIComponent(alertId)}/knowledge/assets/${encodeURIComponent(version)}?release=${encodeURIComponent(release)}#page=${page}`
 
+export interface SemanticField { name: string; description: string; label?: string; datatype?: string; role?: string; is_time?: boolean }
 export interface SemanticGraph {
   version: string
   model: string
   nodes: { id: string; label: string; source: string; description: string;
-    primary_key: string[]; fields: { name: string; description: string }[] }[]
+    primary_key: string[]; fields: SemanticField[] }[]
   edges: { id: string; source: string; target: string; from_field: string;
-    to_field: string; description: string }[]
-  metrics: { id: string; description: string }[]
-  ontology: { version: string; concepts: { id: string; label: string; definition: string; synonyms: string[] }[];
-    relations: { id: string; source: string; target: string; description: string }[] }
+    to_field: string; description: string; kind?: string }[]
+  metrics: { id: string; description: string; expression?: string; datatype?: string; dataset?: string;
+    grain?: string; unit?: string; concept?: string }[]
+  ontology: { version: string; name?: string;
+    concepts: { id: string; label: string; definition: string; synonyms: string[]; datasets?: string[]; metric?: string | null }[];
+    relations: { id: string; source: string; target: string; description: string; multiplicity?: string }[] }
 }
+
+export interface SemanticIntent { description: string; concepts: string[]; allowed_conclusions: string[]; limitations: string[] }
+export const getSemanticIntents = () =>
+  api.get<{ version: string; intents: Record<string, SemanticIntent> }>('/semantic/intents').then(r => r.data)
 
 export const getSemanticGraph = () =>
   api.get<SemanticGraph>('/semantic/graph').then(r => r.data)

@@ -1,0 +1,165 @@
+# Mapping document (OSSIE shape): AML semantic model -> aml_case_ontology.
+# Every expression names a real Dataset.Field of aml_semantic_model.ossie.yaml.
+# `via` names the model relationships a link follows.
+# ModelSignal and SustainedPattern have no table: the scoring job and the
+# activity-pattern metric produce them, so they bind to metrics, not fields.
+version: 0.2.0.dev0
+name: aml_model_mapping
+description: Maps customers, accounts, transactions, alerts, cases and evidence of the AML model to the ontology.
+ontology_ref:
+  name: aml_case_ontology
+  iri: aml_ontology.yaml
+semantic_model_ref:
+  name: aml_investigation
+  iri: aml_semantic_model.ossie.yaml
+concept_mappings:
+  - concept: Customer
+    object_mappings:
+      - referent_mappings:
+          - {relationship: nr, expression: customer.customer_id}
+    link_mappings:
+      - object_mapping:
+          referent_mappings:
+            - {relationship: nr, expression: customer.customer_id}
+        children:
+          - relationship: risk_rating
+            object_mapping: {concept: RiskRating, expression: customer.risk_rating}
+          - relationship: owns
+            via: [account_to_customer]
+            object_mapping:
+              concept: Account
+              referent_mappings:
+                - {relationship: nr, expression: account.account_id}
+  - concept: Account
+    object_mappings:
+      - referent_mappings:
+          - {relationship: nr, expression: account.account_id}
+    link_mappings:
+      - object_mapping:
+          referent_mappings:
+            - {relationship: nr, expression: account.account_id}
+        children:
+          - relationship: currency
+            object_mapping: {concept: CurrencyCode, expression: account.currency}
+          - relationship: sends
+            via: [transaction_from_account]
+            object_mapping:
+              concept: Transaction
+              referent_mappings:
+                - {relationship: nr, expression: transaction.transaction_id}
+          - relationship: receives
+            via: [transaction_to_account]
+            object_mapping:
+              concept: Transaction
+              referent_mappings:
+                - {relationship: nr, expression: transaction.transaction_id}
+  - concept: Transaction
+    object_mappings:
+      - referent_mappings:
+          - {relationship: nr, expression: transaction.transaction_id}
+    link_mappings:
+      - object_mapping:
+          referent_mappings:
+            - {relationship: nr, expression: transaction.transaction_id}
+        children:
+          - relationship: amount
+            object_mapping: {concept: Amount, expression: transaction.amount}
+          - relationship: currency
+            object_mapping: {concept: CurrencyCode, expression: transaction.currency}
+          - relationship: event_time
+            object_mapping: {concept: EventTime, expression: transaction.event_time}
+          - relationship: counterparty_country
+            object_mapping: {concept: CountryCode, expression: transaction.counterparty_country}
+  - concept: KycDeclaration
+    object_mappings:
+      - referent_mappings:
+          - {relationship: declared_by, expression: customer.customer_id}
+    link_mappings:
+      - object_mapping:
+          referent_mappings:
+            - {relationship: declared_by, expression: customer.customer_id}
+        children:
+          - relationship: expected_monthly_turnover
+            object_mapping: {concept: Amount, expression: customer.expected_monthly_turnover}
+          - relationship: beneficial_owner
+            object_mapping: {concept: String, expression: customer.beneficial_owner}
+  - concept: ObservedOutboundFlow30d
+    metric: observed_outbound_flow_30d
+    object_mappings:
+      - referent_mappings:
+          - {relationship: observed_for, expression: transaction.from_account_id}
+  - concept: SustainedPattern
+    metric: account_activity_patterns
+    object_mappings:
+      - referent_mappings:
+          - {relationship: observed_in, expression: transaction.from_account_id}
+  - concept: ModelSignal
+    note: Produced by the scoring job (alert.top_features, alert.reason_codes); not a declared model field.
+    object_mappings: []
+  - concept: AccountPriorityScore
+    metric: account_priority_score
+    object_mappings:
+      - referent_mappings:
+          - {relationship: recorded_on, expression: alert.alert_id}
+    link_mappings:
+      - object_mapping:
+          referent_mappings:
+            - {relationship: recorded_on, expression: alert.alert_id}
+        children:
+          - relationship: value
+            object_mapping: {concept: Score, expression: alert.risk_score}
+          - relationship: prioritises
+            via: [alert_to_account]
+            object_mapping:
+              concept: Account
+              referent_mappings:
+                - {relationship: nr, expression: alert.account_id}
+  - concept: Alert
+    object_mappings:
+      - referent_mappings:
+          - {relationship: nr, expression: alert.alert_id}
+    link_mappings:
+      - object_mapping:
+          referent_mappings:
+            - {relationship: nr, expression: alert.alert_id}
+        children:
+          - relationship: flags
+            via: [alert_to_account]
+            object_mapping:
+              concept: Account
+              referent_mappings:
+                - {relationship: nr, expression: alert.account_id}
+          - relationship: data_cutoff_at
+            object_mapping: {concept: EventTime, expression: alert.data_cutoff_at}
+  - concept: Case
+    object_mappings:
+      - referent_mappings:
+          - {relationship: nr, expression: case.case_id}
+    link_mappings:
+      - object_mapping:
+          referent_mappings:
+            - {relationship: nr, expression: case.case_id}
+        children:
+          - relationship: opened_from
+            via: [case_to_alert]
+            object_mapping:
+              concept: Alert
+              referent_mappings:
+                - {relationship: nr, expression: case.alert_id}
+  - concept: Evidence
+    object_mappings:
+      - referent_mappings:
+          - {relationship: nr, expression: evidence.evidence_id}
+    link_mappings:
+      - object_mapping:
+          referent_mappings:
+            - {relationship: nr, expression: evidence.evidence_id}
+        children:
+          - relationship: payload_hash
+            object_mapping: {concept: Sha256, expression: evidence.payload_hash}
+          - relationship: supports_review_of
+            via: [evidence_to_case]
+            object_mapping:
+              concept: Case
+              referent_mappings:
+                - {relationship: nr, expression: evidence.case_id}

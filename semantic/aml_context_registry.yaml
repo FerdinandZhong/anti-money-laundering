@@ -35,3 +35,12 @@ intents:
       - The case should be prioritised for analyst disposition based on recorded evidence.
     limitations:
       - The narrative must distinguish fact, model signal, and analyst inference.
+# Claim boundaries every generated statement must respect. Moved here from the
+# ontology so aml_ontology.yaml stays in the Ossie Layer 4 shape.
+claim_constraints:
+  - id: score_not_probability
+    rule: Account priority score must never be described as a probability or proof of crime.
+  - id: kyc_not_exculpatory
+    rule: KYC declarations and documents are onboarding context, not proof of legitimacy.
+  - id: time_bound_observation
+    rule: Observed flow and sustained-pattern claims must include account scope and data cutoff.

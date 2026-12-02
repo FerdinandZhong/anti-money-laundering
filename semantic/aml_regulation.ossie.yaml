@@ -1,85 +1,61 @@
-version: '0.1'
-semantic_model:
-  - name: aml_regulatory_meaning
-    description: Regulatory vocabulary and requirement summaries, independent of account evidence.
-    datasets:
-      - name: regulation
-        source: regulatory_source_register.sources
-        primary_key: [id]
-      - name: requirement
-        source: aml_regulation.requirements
-        primary_key: [id]
-      - name: business_concept
-        source: aml_source_mappings.mappings
-        primary_key: [id]
-    relationships:
-      - name: requirement_belongs_to_regulation
-        from: requirement.source_id
-        to: regulation.id
-      - name: requirement_relates_to_concept
-        from: requirement.business_concepts
-        to: business_concept.concept
-    ai_context:
-      instructions: >-
-        Distinguish regulatory meaning, applicability and evidence assessment.
-        A related field is not legal equivalence or proof of compliance.
-        Missing evidence does not remove a requirement. Unknown booking jurisdiction
-        or institution type leaves applicability undetermined. Read the cited
-        edition for exceptions and conditions; summaries are not exhaustive rules.
-# AML extension: source-linked definitions and requirement meaning.
-requirements:
-  - id: sg-authority
-    source_id: SG-MAS-626
-    clause: '6.11'
-    term: Authority to act
-    meaning: A person acting for a customer needs authority as well as an identified identity.
-    requirement: Verify identity and due authority of persons appointed to act for the customer.
-    applicability: Banks in Singapore; where a person is appointed to act for the customer.
-    business_concepts: [account_signing_authority]
-    fields: [mandate.authorized_signatory]
-    evidence_types: [Account mandate, Identity record, Authority documentation]
-    distinction: An authorized signatory is not automatically a beneficial owner.
-  - id: sg-owner
-    source_id: SG-MAS-626
-    clause: '6.13-6.14'
-    term: Beneficial owner
-    meaning: The individual behind ultimate ownership or control, including someone on whose behalf the relationship or transaction exists.
-    requirement: Establish whether beneficial owners exist and identify and reasonably verify them, subject to the cited exceptions.
-    applicability: Banks in Singapore; customer due diligence, subject to paragraph 6.16 and relevant ownership or control conditions.
-    business_concepts: [beneficial_owner, registry_owner_record, disclosed_ownership_paths]
-    fields: [registry.受益所有人, declaration.UBO, customers.beneficial_owner]
-    evidence_types: [Ownership structure, Owner identity record, Registry extract]
-    distinction: A named shareholder or legal representative alone does not establish ultimate ownership or control.
-  - id: sg-monitoring
-    source_id: SG-MAS-626
-    clause: '6.19-6.24'
-    term: Ongoing monitoring
-    meaning: Customer knowledge and transaction behaviour need to remain consistent over time.
-    requirement: Monitor relationships, scrutinise activity and maintain current due-diligence information on a risk-sensitive basis.
-    applicability: Banks in Singapore during customer relationships; additional checks depend on activity and risk.
-    business_concepts: [periodic_review_due, account_external_outflow_30d, source_of_funds]
-    fields: [customers.expected_monthly_turnover, transactions.amount, onboarding.funding_origin, customers.kyc_last_updated]
-    evidence_types: [Transaction history, Customer profile, Funding explanation, Review records]
-    distinction: A turnover comparison is one indicator, not the whole monitoring requirement.
-  - id: sg-records
-    source_id: SG-MAS-626
-    clause: '12.1-12.5'
-    term: Record keeping
-    meaning: Records must preserve the information needed to reconstruct transactions and due diligence.
-    requirement: Maintain retrievable records under applicable retention periods and any longer authority-directed retention.
-    applicability: Banks in Singapore; required transaction and due-diligence records, with periods and triggers defined in the cited clauses.
-    business_concepts: [retained_assessment, review_event]
-    fields: [retained_assessment, review_event]
-    evidence_types: [Transaction records, Due-diligence records, Retention policy]
-    distinction: Application assessment history represents only part of the required records.
-  - id: hk-owner
-    source_id: HKMA-AML2-2023
-    clause: '4.4.1-4.4.4'
-    term: Beneficial owner
-    meaning: The individual with ultimate ownership or control, or for whom a transaction or activity is conducted.
-    requirement: Identify beneficial owners and take reasonable measures to verify identity using reliable information and the relevant ownership or control conditions.
-    applicability: Hong Kong authorized institutions; customer due diligence. Entity-specific conditions are detailed in the surrounding section 4.4.
-    business_concepts: [registry_owner_record, controlling_person, beneficial_owner]
-    fields: [registry.significant_controller, customers.beneficial_owner]
-    evidence_types: [Ownership structure, Identity record, Independent corroboration]
-    distinction: A registry controller label is related evidence, not automatic equivalence to every regulatory condition.
+# Regulatory meaning model in the Apache Ossie 0.2.0.dev0 subset used by unstructured-data-ai-ready-v2.
+# The datasets are repository YAML records, not warehouse tables:
+#   regulation       -> regulatory_source_register.yaml (sources)
+#   requirement      -> aml_regulatory_requirements.yaml (requirements)
+#   business_concept -> aml_source_mappings.yaml (mappings)
+version: 0.2.0.dev0
+name: aml_regulatory_meaning
+description: Regulatory vocabulary and requirement summaries, independent of account evidence.
+ai_context:
+  instructions: >-
+    Distinguish regulatory meaning, applicability and evidence assessment.
+    A related field is not legal equivalence or proof of compliance.
+    Missing evidence does not remove a requirement. Unknown booking jurisdiction
+    or institution type leaves applicability undetermined. Read the cited
+    edition for exceptions and conditions; summaries are not exhaustive rules.
+datasets:
+  - name: regulation
+    source: regulatory_source_register.sources
+    primary_key: [id]
+    description: An official regulatory source edition whose clause locations have been checked. One record per edition.
+    fields:
+      - {name: id, expression: {dialects: [{dialect: ANSI_SQL, expression: id}]}, label: Source ID, description: Identifier of the source edition such as SG-MAS-626., datatype: String}
+      - {name: jurisdiction, expression: {dialects: [{dialect: ANSI_SQL, expression: jurisdiction}]}, label: Jurisdiction, description: Jurisdiction the source governs (SG or HK)., datatype: String}
+      - {name: issuer, expression: {dialects: [{dialect: ANSI_SQL, expression: issuer}]}, label: Issuer, description: Authority that issued the source., datatype: String}
+      - {name: edition, expression: {dialects: [{dialect: ANSI_SQL, expression: edition}]}, label: Edition, description: Cited edition and date., datatype: String}
+      - {name: review_status, expression: {dialects: [{dialect: ANSI_SQL, expression: review_status}]}, label: Review status, description: Whether the source was located and checked; never institutional approval., datatype: String}
+  - name: requirement
+    source: aml_regulatory_requirements.requirements
+    primary_key: [id]
+    description: A source-linked summary of one regulatory requirement. One record per requirement and clause range.
+    fields:
+      - {name: id, expression: {dialects: [{dialect: ANSI_SQL, expression: id}]}, label: Requirement ID, description: Identifier such as sg-owner., datatype: String}
+      - {name: source_id, expression: {dialects: [{dialect: ANSI_SQL, expression: source_id}]}, label: Source, description: Regulatory source edition the requirement is read from., datatype: String}
+      - {name: clause, expression: {dialects: [{dialect: ANSI_SQL, expression: clause}]}, label: Clause, description: Cited clause or clause range., datatype: String}
+      - {name: term, expression: {dialects: [{dialect: ANSI_SQL, expression: term}]}, label: Regulatory term, description: "Term the clause defines or uses, such as Beneficial owner.", datatype: String}
+      - {name: requirement, expression: {dialects: [{dialect: ANSI_SQL, expression: requirement}]}, label: Requirement, description: Plain summary of what the clause requires., datatype: String}
+      - {name: applicability, expression: {dialects: [{dialect: ANSI_SQL, expression: applicability}]}, label: Applicability, description: Conditions under which the requirement applies. Unknown conditions leave applicability undetermined., datatype: String}
+      - {name: distinction, expression: {dialects: [{dialect: ANSI_SQL, expression: distinction}]}, label: Distinction, description: What the requirement must not be confused with., datatype: String}
+    custom_extensions:
+      - {vendor_name: HELIOS, data: '{"list_fields": {"business_concepts": "business_concept.concept", "fields": "semantic or source field references", "evidence_types": "kinds of evidence an assessment needs"}, "review_state": "authored_demo_candidate"}'}
+  - name: business_concept
+    source: aml_source_mappings.mappings
+    primary_key: [id]
+    description: A demo mapping from a source field to a business concept, with its relation and effective date. One record per mapping.
+    fields:
+      - {name: id, expression: {dialects: [{dialect: ANSI_SQL, expression: id}]}, label: Mapping ID, description: Identifier of the mapping record., datatype: String}
+      - {name: source, expression: {dialects: [{dialect: ANSI_SQL, expression: source}]}, label: Source system, description: "Source system of the field, such as registry or declaration.", datatype: String}
+      - {name: field, expression: {dialects: [{dialect: ANSI_SQL, expression: field}]}, label: Source field, description: Field name as recorded in the source., datatype: String}
+      - {name: concept, expression: {dialects: [{dialect: ANSI_SQL, expression: concept}]}, label: Business concept, description: Business concept the field maps to., datatype: String}
+      - {name: relation, expression: {dialects: [{dialect: ANSI_SQL, expression: relation}]}, label: Relation, description: "equivalent, related or not_equivalent. Only equivalent supports substitution.", datatype: String}
+relationships:
+  - name: requirement_belongs_to_regulation
+    from: requirement
+    to: regulation
+    from_columns: [source_id]
+    to_columns: [id]
+    custom_extensions:
+      - {vendor_name: HELIOS, data: '{"description": "A requirement summary is read from one regulatory source edition.", "is_default": true}'}
+custom_extensions:
+  - vendor_name: HELIOS
+    data: '{"list_links": [{"name": "requirement_relates_to_concept", "from": "requirement.business_concepts", "to": "business_concept.concept", "note": "List-valued link; not a key join, so it is not an Ossie relationship."}]}'

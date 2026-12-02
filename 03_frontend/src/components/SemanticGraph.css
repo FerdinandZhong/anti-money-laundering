@@ -18,3 +18,15 @@
 .semantic-map-attributes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .semantic-map-attributes span { padding: 5px 7px; border: 1px solid var(--color-surface-3); border-radius: 5px; background: white; font-family: var(--font-mono); font-size: 0.7rem; overflow-wrap: anywhere; }
 @media (max-width: 720px) { .semantic-map-detail { grid-template-columns: minmax(0, 1fr); padding: 16px; } }
+.semantic-map-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+.semantic-lens { display: inline-flex; border: 1px solid var(--color-surface-4); border-radius: 8px; overflow: hidden; }
+.semantic-lens button { padding: 6px 12px; background: white; font-size: 0.8rem; font-weight: 600; color: var(--color-ink-muted); }
+.semantic-lens button[aria-pressed="true"] { background: var(--color-accent); color: white; }
+.semantic-intent { display: inline-flex; align-items: center; gap: 8px; font-size: 0.8rem; color: var(--color-ink-muted); }
+.semantic-intent select { padding: 5px 8px; border: 1px solid var(--color-surface-4); border-radius: 6px; background: white; color: var(--color-ink); text-transform: capitalize; }
+.semantic-version { margin-left: auto; font-family: var(--font-mono); font-size: 0.7rem; color: var(--color-ink-muted); }
+.semantic-map-formula { margin: 8px 0; padding: 10px; border-radius: 6px; background: white; border: 1px solid var(--color-surface-3); font-family: var(--font-mono); font-size: 0.75rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.semantic-fields { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: 0.75rem; }
+.semantic-fields td { padding: 4px 6px; border-bottom: 1px solid var(--color-surface-3); vertical-align: top; overflow-wrap: anywhere; }
+.semantic-fields code { font-family: var(--font-mono); }
+@media (max-width: 720px) { .semantic-version { margin-left: 0; } }

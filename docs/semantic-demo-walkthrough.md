@@ -10,7 +10,9 @@ Open an alert and select **Semantic context**. This is a read-only explanation o
 
 The backend semantic query, regulation and control APIs remain available to agents and other clients. They are no longer separate panels in this end-user view.
 
-The prototype uses a lightweight Ossie-style YAML contract and a bounded resolver; it does not run the Apache Ossie execution engine. The source and claim limits still apply to AI findings.
+The semantic model follows the Apache Ossie `0.2.0.dev0` subset used by unstructured-data-ai-ready-v2: datasets, typed fields, declared joins and metric formulas, with HELIOS extensions for grain, role and review state. The ontology uses the Ossie Layer 4 shape, and `semantic/aml_model.mapping.yaml` binds each concept to model fields. `python 02_backend/semantic/check_semantic.py` checks the files; it is not the official Ossie validator, and the app does not run an Ossie engine. The source and claim limits still apply to AI findings.
+
+The graph has three lenses. **Model & lineage** shows datasets and declared joins. **Metrics** shows each formula and the dataset it reads. **Ontology** shows concepts, relationships and the dataset each concept is mapped to. **Highlight intent** marks the concepts an investigation intent may use.
 
 ## 中文
 

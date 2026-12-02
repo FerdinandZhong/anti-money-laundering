@@ -1,62 +1,291 @@
-ontology_version: "aml-0.1"
+# AML case ontology in the Apache Ossie (OSSIE) Layer 4 shape used by unstructured-data-ai-ready-v2.
+# Hand-written review candidate over synthetic data; not an approved model.
+# It describes business concepts, relationships and rules only. It names no table.
+# Fields are bound in aml_model.mapping.yaml. Claim constraints live in aml_context_registry.yaml.
+# Runtime ids are the snake_case form of concept names (KycDeclaration -> kyc_declaration).
+# Built-in value types used without a declaration: String, Integer, Decimal, Boolean, Date.
+# Check: python 02_backend/semantic/check_semantic.py
+version: "0.2.0.dev0"
 name: aml_case_ontology
-description: Business definitions and claim boundaries for AML investigations.
-concepts:
-  - id: customer
-    label: Customer
-    definition: Legal or natural person with a KYC profile.
-    synonyms: [client, account holder]
-  - id: account
-    label: Account
-    definition: Financial account owned by a customer and monitored for activity.
-  - id: transaction
-    label: Transaction
-    definition: A monetary movement. Direction is always evaluated relative to the selected account.
-  - id: kyc_declaration
-    label: KYC declaration
-    definition: Onboarding statement or document-derived profile value. It is context, not proof that later activity is legitimate.
-    synonyms: [expected turnover]
-  - id: observed_outbound_flow_30d
-    label: Observed outbound flow (30 days)
-    definition: Actual outbound amount in the 30 days ending at the alert data cutoff.
-    synonyms: [observed outflow, 30 day outflow]
-  - id: account_priority_score
-    label: Account priority score
-    definition: Daily ranking used to prioritise analyst review. It is not a probability of financial crime.
-    synonyms: [risk score, alert score, priority score]
-  - id: model_signal
-    label: Model signal
-    definition: Predictive model output or deterministic signal used for prioritisation; it requires corroborating evidence.
-  - id: sustained_pattern
-    label: Sustained pattern
-    definition: Defined contributing activity within the recorded monitoring window; historical activity outside it is context only.
-  - id: evidence
-    label: Evidence
-    definition: Timestamped retrieval or verification record linked to an investigation case.
-  - id: case
-    label: Investigation case
-    definition: Analyst work item created from an alert.
-relations:
-  - id: owns
-    from: customer
-    to: account
-    definition: A customer owns one or more accounts.
-  - id: sends
-    from: account
-    to: transaction
-    definition: An account is the outbound side of a transaction.
-  - id: prioritises
-    from: account_priority_score
-    to: account
-    definition: A score prioritises analyst review of an account.
-  - id: supports_review_of
-    from: evidence
-    to: case
-    definition: Evidence supports review; it does not by itself prove a conclusion.
-claim_constraints:
-  - id: score_not_probability
-    rule: Account priority score must never be described as a probability or proof of crime.
-  - id: kyc_not_exculpatory
-    rule: KYC declarations and documents are onboarding context, not proof of legitimacy.
-  - id: time_bound_observation
-    rule: Observed flow and sustained-pattern claims must include account scope and data cutoff.
+description: >-
+  Business concepts of AML alert prioritisation and investigation: customers, accounts,
+  transactions, alerts, cases, retained evidence, and the declarations, observations and
+  signals an analyst must keep apart.
+ai_context:
+  instructions: >-
+    Keep four kinds of statement apart: a KYC declaration (what the customer said at onboarding),
+    an observation (what the transactions show within the alert window), a model signal (what
+    prioritised the account) and an analyst conclusion (what a person decided). An account priority
+    score ranks work; it is never a probability or proof of crime. A KYC declaration is context,
+    never proof that later activity is legitimate. Every observation names its account scope and
+    data cutoff. Evidence supports review; it does not by itself prove a conclusion.
+    回答中文問題時，先用下列中文說法解析概念；解析不了的詞不得靜默忽略。
+  # Display labels of concepts (English). Runtime ids derive from the concept names.
+  concept_labels:
+    Customer: Customer
+    Account: Account
+    Transaction: Transaction
+    Alert: Alert
+    Case: Investigation case
+    Evidence: Evidence
+    KycDeclaration: KYC declaration
+    ObservedOutboundFlow30d: Observed outbound flow (30 days)
+    AccountPriorityScore: Account priority score
+    ModelSignal: Model signal
+    SustainedPattern: Sustained pattern
+  # Lists hold English, Simplified Chinese and Traditional Chinese (Taiwan) wording.
+  concept_synonyms:
+    Customer: [client, account holder, 客户, 客戶]
+    Account: [bank account, monitored account, 账户, 帳戶]
+    Transaction: [payment, transfer, 交易, 转账, 轉帳]
+    Alert: [queue item, prioritisation alert, 告警, 警示]
+    Case: [investigation, case file, 案件, 调查案件, 調查案件]
+    Evidence: [retained evidence, evidence payload, 证据, 證據, 留存證據]
+    KycDeclaration: [expected turnover, onboarding profile, KYC profile, 客户尽调申报, 預期月營業額, KYC 申報]
+    ObservedOutboundFlow30d: [observed outflow, 30 day outflow, 30 天流出, 觀察到的流出]
+    AccountPriorityScore: [risk score, alert score, priority score, 风险分数, 風險分數, 優先分數]
+    ModelSignal: [model output, risk signal, 模型信号, 模型訊號]
+    SustainedPattern: [activity pattern, sustained activity, 持续模式, 持續模式]
+  relationship_synonyms:
+    Customer.owns: [owns, holds, 持有]
+    Account.sends: [sends, pays out, 转出, 轉出]
+    Account.receives: [receives, 收款, 轉入]
+    AccountPriorityScore.prioritises: [prioritises, ranks, 排序]
+    Evidence.supports_review_of: [supports, cites, 支持, 佐證]
+ontology:
+  # ---------- value types ----------
+  - concept: CustomerId
+    type: ValueType
+    description: Customer identifier such as C00042.
+    extends: [String]
+  - concept: AccountId
+    type: ValueType
+    description: Account identifier such as A00042-01.
+    extends: [String]
+  - concept: TransactionId
+    type: ValueType
+    extends: [String]
+  - concept: AlertId
+    type: ValueType
+    extends: [String]
+  - concept: CaseId
+    type: ValueType
+    extends: [String]
+  - concept: EvidenceId
+    type: ValueType
+    description: Identifier of one retained evidence payload. Citations use it.
+    extends: [String]
+  - concept: Amount
+    type: ValueType
+    description: A monetary amount in its own currency. No FX conversion is implied.
+    extends: [Decimal]
+  - concept: CurrencyCode
+    type: ValueType
+    description: ISO 4217 currency code such as SGD.
+    extends: [String]
+  - concept: CountryCode
+    type: ValueType
+    extends: [String]
+  - concept: EventTime
+    type: ValueType
+    description: ISO 8601 date-time of an event.
+    extends: [String]
+  - concept: Score
+    type: ValueType
+    description: A ranking score between 0 and 1. Not a probability.
+    extends: [Decimal]
+    requires: ["Score >= 0", "Score <= 1"]
+  - concept: RiskRating
+    type: ValueType
+    description: KYC risk rating LOW, MEDIUM or HIGH.
+    extends: [String]
+  - concept: Sha256
+    type: ValueType
+    description: Hex SHA-256 digest of a retained payload.
+    extends: [String]
+
+  # ---------- parties and accounts ----------
+  - concept: Customer
+    type: EntityType
+    description: Legal or natural person with a KYC profile.
+    identify_by: [nr]
+    relationships:
+      - name: nr
+        roles: [{ concept: CustomerId }]
+        multiplicity: OneToOne
+        verbalizes: ["{Customer} is identified by {CustomerId}"]
+      - name: risk_rating
+        roles: [{ concept: RiskRating }]
+        multiplicity: ManyToOne
+        verbalizes: ["{Customer} has KYC risk rating {RiskRating}"]
+      - name: owns
+        description: A customer owns one or more accounts.
+        roles: [{ concept: Account }]
+        multiplicity: OneToMany
+        verbalizes: ["{Customer} owns {Account}"]
+  - concept: Account
+    type: EntityType
+    description: Financial account owned by a customer and monitored for activity.
+    identify_by: [nr]
+    relationships:
+      - name: nr
+        roles: [{ concept: AccountId }]
+        multiplicity: OneToOne
+        verbalizes: ["{Account} is identified by {AccountId}"]
+      - name: currency
+        roles: [{ concept: CurrencyCode }]
+        multiplicity: ManyToOne
+        verbalizes: ["{Account} is held in {CurrencyCode}"]
+      - name: sends
+        description: An account is the outbound side of a transaction.
+        roles: [{ concept: Transaction }]
+        multiplicity: OneToMany
+        verbalizes: ["{Account} sends {Transaction}"]
+      - name: receives
+        description: An account held here is the inbound side of a transaction.
+        roles: [{ concept: Transaction }]
+        multiplicity: OneToMany
+        verbalizes: ["{Account} receives {Transaction}"]
+  - concept: Transaction
+    type: EntityType
+    description: A monetary movement. Direction is always evaluated relative to the selected account.
+    identify_by: [nr]
+    relationships:
+      - name: nr
+        roles: [{ concept: TransactionId }]
+        multiplicity: OneToOne
+        verbalizes: ["{Transaction} is identified by {TransactionId}"]
+      - name: amount
+        roles: [{ concept: Amount }]
+        multiplicity: ManyToOne
+        verbalizes: ["{Transaction} moves {Amount}"]
+      - name: currency
+        roles: [{ concept: CurrencyCode }]
+        multiplicity: ManyToOne
+        verbalizes: ["{Transaction} is in {CurrencyCode}"]
+      - name: event_time
+        roles: [{ concept: EventTime }]
+        multiplicity: ManyToOne
+        verbalizes: ["{Transaction} happened at {EventTime}"]
+      - name: counterparty_country
+        roles: [{ concept: CountryCode }]
+        multiplicity: ManyToOne
+        verbalizes: ["{Transaction} has a counterparty in {CountryCode}"]
+
+  # ---------- declarations, observations and signals ----------
+  - concept: KycDeclaration
+    type: EntityType
+    description: Onboarding statement or document-derived profile value. It is context, not proof that later activity is legitimate.
+    identify_by: [declared_by]
+    relationships:
+      - name: declared_by
+        roles: [{ concept: Customer }]
+        multiplicity: OneToOne
+        verbalizes: ["{KycDeclaration} is declared by {Customer}"]
+      - name: expected_monthly_turnover
+        roles: [{ concept: Amount }]
+        multiplicity: ManyToOne
+        verbalizes: ["{KycDeclaration} states expected monthly turnover {Amount}"]
+      - name: beneficial_owner
+        roles: [{ concept: String }]
+        multiplicity: ManyToOne
+        verbalizes: ["{KycDeclaration} names beneficial owner {String}"]
+  - concept: ObservedOutboundFlow30d
+    type: EntityType
+    description: Actual outbound amount in the 30 days ending at the alert data cutoff.
+    identify_by: [observed_for]
+    relationships:
+      - name: observed_for
+        description: The observation is scoped to one selected account and its alert cutoff.
+        roles: [{ concept: Account }]
+        multiplicity: ManyToOne
+        verbalizes: ["{ObservedOutboundFlow30d} is observed for {Account}"]
+      - name: total
+        roles: [{ concept: Amount }]
+        multiplicity: ManyToOne
+        derived_by: ["Amount == SUM(Transaction.amount) for Transaction sent by the Account in (cutoff - 30 days, cutoff]"]
+        verbalizes: ["{ObservedOutboundFlow30d} totals {Amount}"]
+  - concept: ModelSignal
+    type: EntityType
+    description: Predictive model output or deterministic signal used for prioritisation; it requires corroborating evidence.
+    relationships:
+      - name: contributes_to
+        roles: [{ concept: AccountPriorityScore }]
+        multiplicity: ManyToOne
+        verbalizes: ["{ModelSignal} contributes to {AccountPriorityScore}"]
+  - concept: SustainedPattern
+    type: EntityType
+    description: Defined contributing activity within the recorded monitoring window; historical activity outside it is context only.
+    relationships:
+      - name: observed_in
+        roles: [{ concept: Account }]
+        multiplicity: ManyToOne
+        verbalizes: ["{SustainedPattern} is observed in {Account}"]
+  - concept: AccountPriorityScore
+    type: EntityType
+    description: Daily ranking used to prioritise analyst review. It is not a probability of financial crime.
+    identify_by: [recorded_on]
+    relationships:
+      - name: recorded_on
+        roles: [{ concept: Alert }]
+        multiplicity: OneToOne
+        verbalizes: ["{AccountPriorityScore} is recorded on {Alert}"]
+      - name: value
+        roles: [{ concept: Score }]
+        multiplicity: ManyToOne
+        verbalizes: ["{AccountPriorityScore} has value {Score}"]
+      - name: prioritises
+        description: A score prioritises analyst review of an account.
+        roles: [{ concept: Account }]
+        multiplicity: ManyToOne
+        verbalizes: ["{AccountPriorityScore} prioritises {Account}"]
+
+  # ---------- work items and evidence ----------
+  - concept: Alert
+    type: EntityType
+    description: A nightly, account-level prioritisation result placed in the analyst queue.
+    identify_by: [nr]
+    relationships:
+      - name: nr
+        roles: [{ concept: AlertId }]
+        multiplicity: OneToOne
+        verbalizes: ["{Alert} is identified by {AlertId}"]
+      - name: flags
+        roles: [{ concept: Account }]
+        multiplicity: ManyToOne
+        verbalizes: ["{Alert} flags {Account}"]
+      - name: data_cutoff_at
+        roles: [{ concept: EventTime }]
+        multiplicity: ManyToOne
+        verbalizes: ["{Alert} sees data up to {EventTime}"]
+  - concept: Case
+    type: EntityType
+    description: Analyst work item created from an alert.
+    identify_by: [nr]
+    relationships:
+      - name: nr
+        roles: [{ concept: CaseId }]
+        multiplicity: OneToOne
+        verbalizes: ["{Case} is identified by {CaseId}"]
+      - name: opened_from
+        roles: [{ concept: Alert }]
+        multiplicity: ManyToOne
+        verbalizes: ["{Case} is opened from {Alert}"]
+  - concept: Evidence
+    type: EntityType
+    description: Timestamped retrieval or verification record linked to an investigation case.
+    identify_by: [nr]
+    relationships:
+      - name: nr
+        roles: [{ concept: EvidenceId }]
+        multiplicity: OneToOne
+        verbalizes: ["{Evidence} is identified by {EvidenceId}"]
+      - name: payload_hash
+        roles: [{ concept: Sha256 }]
+        multiplicity: ManyToOne
+        verbalizes: ["{Evidence} has payload hash {Sha256}"]
+      - name: supports_review_of
+        description: Evidence supports review; it does not by itself prove a conclusion.
+        roles: [{ concept: Case }]
+        multiplicity: ManyToOne
+        verbalizes: ["{Evidence} supports review of {Case}"]

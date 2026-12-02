@@ -68,6 +68,10 @@ def test_semantic_graph_preserves_declared_field_relationships(tmp_db_path):
     assert all(edge["source"] in {node["id"] for node in graph["nodes"]}
                and edge["target"] in {node["id"] for node in graph["nodes"]}
                for edge in graph["edges"])
+    from semantic.model_loader import ossie_model
+    raw = {(rel["name"], f"{rel['from']}.{rel['from_columns'][0]}", f"{rel['to']}.{rel['to_columns'][0]}")
+           for rel in ossie_model()["relationships"]}
+    assert actual == raw and ossie_model()["version"] == "0.2.0.dev0"
     assert {(edge["id"], edge["source"], edge["target"]) for edge in graph["ontology"]["relations"]} == {
         (edge["id"], edge["from"], edge["to"]) for edge in ontology()["relations"]
     }
@@ -121,7 +125,8 @@ def test_semantic_contract_sources_are_exact_and_fixed(tmp_db_path):
     assert response.status_code == 200
     contracts = response.json()['contracts']
     assert {item['filename'] for item in contracts} == {
-        'aml_semantic_model.ossie.yaml', 'aml_ontology.yaml', 'aml_context_registry.yaml', 'aml_regulation.ossie.yaml',
+        'aml_semantic_model.ossie.yaml', 'aml_ontology.yaml', 'aml_model.mapping.yaml', 'aml_context_registry.yaml',
+        'aml_regulation.ossie.yaml', 'aml_regulatory_requirements.yaml',
     }
     for item in contracts:
         assert item['content'] == (SEMANTIC_ROOT / item['filename']).read_text(encoding='utf-8')

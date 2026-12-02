@@ -573,3 +573,17 @@ local API passed semantic/regulatory discovery, alert context, both saved report
 retained evidence and pinned KYC page retrieval. No investigation/write invoked.
 Updated the package lock, MCP README and component API reference. Hosted SSO
 access is still needed for deployed validation.
+
+## Workbench key credential and Ossie 0.2.0.dev0 semantic layer — 2026-12-02
+
+- `aml-mcp` uses `CDSW_APIV2_KEY` when `AML_API_TOKEN` is unset (PR #14, `d8077e5`). The TW workshop pins this adapter.
+- PR #15 (`7816e8c`, stacked on #14) changes the semantic layer:
+  - **Model:** `semantic/aml_semantic_model.ossie.yaml` is Ossie `0.2.0.dev0` in the subset that unstructured-data-ai-ready-v2's `normalize()` accepts. It has typed fields, from/to columns and metric formulas.
+  - **Regulation:** `aml_regulation.ossie.yaml` is pure Ossie. Requirement records are now in `aml_regulatory_requirements.yaml`.
+  - **Ontology:** `aml_ontology.yaml` uses the Ossie Layer 4 shape. `aml_model.mapping.yaml` binds its concepts to the model. Claim constraints are now in `aml_context_registry.yaml`.
+  - **Loader:** `02_backend/semantic/model_loader.py` projects these files into the earlier shapes, so the resolver, API and MCP contracts are unchanged.
+  - **Check:** `python 02_backend/semantic/check_semantic.py`, covered by `tests/test_semantic_check.py`.
+  - **UI:** `03_frontend/src/components/SemanticCanvas.tsx` is a React Flow canvas in the Helios style. The Vehicle NPI app uses the same file. `SemanticGraph.tsx` provides Model & lineage, Metrics and Ontology lenses and intent highlighting.
+- Verified locally: 189 backend tests passed with 1 skip (OCR library not installed) and 43 MCP tests passed. Both Ossie files pass v2's `normalize()`. The three lenses were checked in Chromium.
+- Still open: the hosted AMP install with the new npm dependency.
+

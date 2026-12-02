@@ -181,7 +181,7 @@ Configure it in Cloudera AI Studio (or any MCP client) — points at the deploye
                "aml-mcp"],
       "env": {
         "AML_API_BASE_URL": "https://aml-platform.<domain>/api",
-        "AML_API_TOKEN": "<optional bearer token>"
+        "CDSW_APIV2_KEY": "<your Workbench API key>"
       }
     }
   }

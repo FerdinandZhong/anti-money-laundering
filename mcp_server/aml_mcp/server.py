@@ -13,7 +13,7 @@ framework) with the deployed API's base URL, e.g.:
                    "aml-mcp"],
           "env": {
             "AML_API_BASE_URL": "https://aml-platform.<domain>/api",
-            "AML_API_TOKEN": "<optional bearer token>"
+            "CDSW_APIV2_KEY": "<your Workbench API key>"
           }
         }
       }
@@ -73,13 +73,16 @@ def _limit(value: int, maximum: int = 100):
 
 
 def _headers() -> dict:
-    token = os.environ.get("AML_API_TOKEN")
+    # AML_API_TOKEN wins if set; otherwise use the caller's Workbench key, the same setting as npi-mcp.
+    token = (os.environ.get("AML_API_TOKEN") or os.environ.get("CDSW_APIV2_KEY") or "").strip()
+    if token.lower().startswith("bearer "):
+        token = token[7:].strip()
     return {"Authorization": f"Bearer {token}"} if token else {}
 
 
 def _json_response(response: httpx.Response) -> dict:
     if response.status_code in {401, 403} or 300 <= response.status_code < 400:
-        raise ToolError('AML API authentication is required or access was redirected. Configure AML_API_TOKEN with a credential accepted by the deployment; a browser login is not an MCP API session.')
+        raise ToolError('AML API authentication is required or access was redirected. Configure CDSW_APIV2_KEY (your Workbench API key with access to the AML project) or AML_API_TOKEN; a browser login is not an MCP API session.')
     try:
         response.raise_for_status()
     except httpx.HTTPStatusError as exc:
